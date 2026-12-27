@@ -1,0 +1,846 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>UPI Offline Mesh — Demo</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg: #08080c;
+            --bg-2: #101016;
+            --card: rgba(22, 22, 30, 0.72);
+            --card-solid: #16161e;
+            --line: rgba(255, 255, 255, 0.08);
+            --line-strong: rgba(212, 175, 55, 0.4);
+            --text: #f5f2ea;
+            --muted: #9391a0;
+            --gold: #d4af37;
+            --gold-soft: #f3dc96;
+            --champagne: #ead9b0;
+            --success: #4ade80;
+            --warning: #fbbf24;
+            --danger: #f87171;
+            --input: #0c0c12;
+            --logbg: #050508;
+            --shadow: 0 30px 70px -28px rgba(0, 0, 0, 0.8);
+            --display: 'Fraunces', Georgia, 'Times New Roman', serif;
+            --body: 'Inter', 'Segoe UI', system-ui, -apple-system, sans-serif;
+            --mono: 'JetBrains Mono', Consolas, 'Cascadia Mono', monospace;
+        }
+        :root[data-theme="light"] {
+            --bg: #f6f3ec;
+            --bg-2: #fffdf8;
+            --card: rgba(255, 255, 255, 0.85);
+            --card-solid: #ffffff;
+            --line: rgba(20, 18, 12, 0.09);
+            --line-strong: rgba(176, 138, 22, 0.45);
+            --text: #1d1b16;
+            --muted: #6f6a5c;
+            --gold: #b8891a;
+            --gold-soft: #d9a93a;
+            --champagne: #7a5c14;
+            --success: #15803d;
+            --warning: #b45309;
+            --danger: #b91c1c;
+            --input: #faf8f3;
+            --logbg: #1d1b16;
+            --shadow: 0 20px 50px -30px rgba(60, 45, 10, 0.28);
+        }
+
+        * { box-sizing: border-box; }
+        html { color-scheme: dark; }
+        :root[data-theme="light"] { color-scheme: light; }
+        body {
+            margin: 0; min-height: 100vh; padding: 40px 28px 80px;
+            font-family: var(--body); color: var(--text); font-size: 14px; line-height: 1.5;
+            background:
+                radial-gradient(1100px 600px at 0% -10%, rgba(212, 175, 55, 0.12), transparent 60%),
+                radial-gradient(900px 600px at 100% 0%, rgba(120, 110, 255, 0.09), transparent 60%),
+                linear-gradient(180deg, var(--bg-2), var(--bg));
+            -webkit-font-smoothing: antialiased;
+            transition: background .4s ease, color .4s ease;
+        }
+        .container { max-width: 1260px; margin: 0 auto; }
+        .mono { font-family: var(--mono); }
+        .small { font-size: 12px; color: var(--muted); }
+
+        /* ---------- Top bar ---------- */
+        .topbar {
+            display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap;
+            gap: 18px; margin-bottom: 32px; padding-bottom: 24px; border-bottom: 1px solid var(--line);
+        }
+        .brand { display: flex; align-items: center; gap: 16px; }
+        .logo {
+            width: 54px; height: 54px; border-radius: 16px; display: grid; place-items: center;
+            font-size: 22px; color: #15110a;
+            background: linear-gradient(140deg, var(--gold-soft), var(--gold) 55%, #94721a);
+            box-shadow: 0 14px 34px -10px rgba(212, 175, 55, 0.6), inset 0 1px 0 rgba(255,255,255,0.5);
+        }
+        .brand h1 {
+            margin: 0; font-family: var(--display); font-size: 30px; font-weight: 500;
+            letter-spacing: -0.2px; font-variation-settings: "SOFT" 50;
+            background: linear-gradient(90deg, var(--text), var(--gold-soft));
+            -webkit-background-clip: text; background-clip: text; color: transparent;
+        }
+        .brand p {
+            margin: 4px 0 0; color: var(--muted); font-size: 11px;
+            letter-spacing: 1.6px; text-transform: uppercase;
+        }
+        .controls-top { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+        .status {
+            display: inline-flex; align-items: center; gap: 10px; padding: 9px 16px;
+            border-radius: 999px; background: var(--card); border: 1px solid var(--line);
+            font-size: 12.5px; color: var(--muted); backdrop-filter: blur(10px);
+        }
+        .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--success);
+               box-shadow: 0 0 0 0 rgba(74, 222, 128, 0.6); animation: pulse 2.2s infinite; }
+        .dot.err { background: var(--danger); animation: none; }
+        @keyframes pulse {
+            0% { box-shadow: 0 0 0 0 rgba(74, 222, 128, 0.55); }
+            70% { box-shadow: 0 0 0 9px rgba(74, 222, 128, 0); }
+            100% { box-shadow: 0 0 0 0 rgba(74, 222, 128, 0); }
+        }
+        .theme-btn {
+            width: 40px; height: 40px; padding: 0; margin: 0; border-radius: 999px; font-size: 16px;
+            display: grid; place-items: center; cursor: pointer; color: var(--text);
+            background: var(--card); border: 1px solid var(--line); backdrop-filter: blur(10px);
+            transition: transform .2s, border-color .2s;
+        }
+        .theme-btn:hover { transform: rotate(18deg); border-color: var(--line-strong); }
+
+        /* ---------- Stats ---------- */
+        .stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; margin-bottom: 24px; }
+        .stat {
+            position: relative; overflow: hidden; padding: 22px 24px; border-radius: 20px;
+            background: var(--card); border: 1px solid var(--line); backdrop-filter: blur(12px);
+            transition: transform .3s ease, border-color .3s ease, box-shadow .3s ease;
+        }
+        .stat::after {
+            content: ''; position: absolute; right: -30px; top: -30px; width: 110px; height: 110px;
+            border-radius: 50%; background: radial-gradient(circle, rgba(212, 175, 55, 0.22), transparent 70%);
+        }
+        .stat:hover { transform: translateY(-4px); border-color: var(--line-strong); box-shadow: var(--shadow); }
+        .stat .label { font-size: 10.5px; color: var(--muted); text-transform: uppercase; letter-spacing: 1.6px; font-weight: 600; }
+        .stat .value {
+            font-family: var(--display); font-size: 36px; font-weight: 500; margin-top: 10px;
+            color: var(--text); font-variant-numeric: tabular-nums;
+        }
+
+        /* ---------- Layout & cards ---------- */
+        .layout { display: grid; grid-template-columns: 1.15fr 0.85fr; gap: 22px; margin-bottom: 22px; }
+        .col { display: flex; flex-direction: column; gap: 22px; min-width: 0; }
+        .card {
+            position: relative; padding: 26px; border-radius: 22px;
+            background: var(--card); border: 1px solid var(--line);
+            box-shadow: var(--shadow); backdrop-filter: blur(14px);
+        }
+        .card-head {
+            display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap;
+            gap: 8px; margin-bottom: 20px;
+        }
+        .card h2 {
+            margin: 0; font-family: var(--display); font-size: 21px; font-weight: 500; letter-spacing: -0.2px;
+        }
+        .hint { font-size: 12px; color: var(--muted); }
+        .full { margin-bottom: 22px; }
+
+        /* ---------- Mesh map ---------- */
+        .map-wrap {
+            border-radius: 16px; overflow: hidden; border: 1px solid var(--line);
+            background: radial-gradient(circle at 50% 45%, rgba(212, 175, 55, 0.08), transparent 65%), var(--input);
+        }
+        #mesh { width: 100%; height: auto; display: block; }
+        .edge { stroke: var(--line); stroke-width: 1.2; }
+        .uplink { stroke: var(--gold); stroke-width: 2; stroke-dasharray: 6 8; animation: dash 1.2s linear infinite; }
+        @keyframes dash { to { stroke-dashoffset: -14; } }
+        .node { cursor: pointer; }
+        .node:hover .n-circle { stroke: var(--gold-soft); }
+        .n-circle { fill: var(--card-solid); stroke: var(--muted); stroke-width: 1.4; opacity: .95; transition: stroke .3s; }
+        .n-bridge { fill: rgba(212, 175, 55, 0.12); stroke: var(--gold); stroke-width: 2; }
+        .n-has { stroke: var(--gold-soft); filter: drop-shadow(0 0 10px rgba(212, 175, 55, 0.55)); }
+        .n-icon { font-size: 17px; pointer-events: none; }
+        .node-label { fill: var(--text); font-size: 11.5px; text-anchor: middle; font-family: var(--mono); }
+        .count { fill: var(--gold); }
+        .count-text { fill: #15110a; font-size: 11px; font-weight: 700; text-anchor: middle; }
+        .backend { fill: rgba(212, 175, 55, 0.08); stroke: var(--gold); stroke-width: 1.5; }
+        .backend-label { fill: var(--gold); font-family: var(--display); font-size: 15px; text-anchor: middle; }
+        .pkt { filter: drop-shadow(0 0 6px currentColor); }
+        .ring { fill: none; stroke: var(--gold-soft); stroke-width: 1.5; }
+
+        /* ---------- Device list ---------- */
+        .device-list { margin-top: 18px; display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+        .device {
+            padding: 15px 16px; border-radius: 16px; cursor: pointer;
+            background: rgba(255, 255, 255, 0.025); border: 1px solid var(--line);
+            transition: transform .25s, border-color .25s, background .25s;
+        }
+        .device:hover { transform: translateY(-2px); border-color: var(--line-strong); }
+        .device.bridge { border-color: rgba(212, 175, 55, 0.4); background: rgba(212, 175, 55, 0.06); }
+        .device-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+        .device-name { font-family: var(--mono); font-size: 13px; color: var(--text); }
+        .device-meta { font-size: 12px; color: var(--muted); margin-top: 8px; }
+        .packets { display: none; margin-top: 10px; }
+        .packets.open { display: block; }
+        .badge {
+            font-size: 9.5px; font-weight: 700; padding: 4px 10px; border-radius: 999px;
+            letter-spacing: 1.2px; text-transform: uppercase;
+        }
+        .badge-online { background: rgba(212, 175, 55, 0.15); color: var(--gold); border: 1px solid rgba(212, 175, 55, 0.4); }
+        .badge-offline { background: rgba(255, 255, 255, 0.03); color: var(--muted); border: 1px solid var(--line); }
+        .packet-id {
+            font-family: var(--mono); font-size: 11px; display: inline-block; margin: 4px 4px 0 0;
+            padding: 3px 9px; border-radius: 8px; color: var(--champagne);
+            background: rgba(255, 255, 255, 0.04); border: 1px solid var(--line);
+        }
+
+        /* ---------- Controls ---------- */
+        .step {
+            padding: 18px; border-radius: 16px; background: rgba(255, 255, 255, 0.02);
+            border: 1px solid var(--line); margin-bottom: 12px;
+        }
+        .step:last-child { margin-bottom: 0; }
+        .step-top { display: flex; align-items: center; gap: 12px; margin-bottom: 14px; }
+        .step-num {
+            width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center;
+            font-family: var(--display); font-size: 14px; color: #15110a;
+            background: linear-gradient(135deg, var(--gold-soft), var(--gold));
+            box-shadow: 0 6px 16px -6px rgba(212, 175, 55, 0.6);
+        }
+        .step-title { font-size: 14px; font-weight: 600; }
+        .preview {
+            margin-top: 14px; font-size: 13px; color: var(--champagne); padding: 11px 14px; border-radius: 12px;
+            background: var(--input); border: 1px solid var(--line); font-family: var(--mono);
+        }
+        .preview.bad { color: var(--danger); border-color: rgba(248, 113, 113, 0.4); }
+        input, select {
+            background: var(--input); color: var(--text); border: 1px solid var(--line);
+            border-radius: 11px; padding: 10px 13px; font: inherit; font-size: 14px; margin: 4px 6px 4px 0;
+            outline: none; transition: border-color .2s, box-shadow .2s;
+        }
+        input:focus, select:focus { border-color: var(--gold); box-shadow: 0 0 0 3px rgba(212, 175, 55, 0.18); }
+        select option { background: var(--card-solid); color: var(--text); }
+        .currency { color: var(--gold); font-weight: 700; margin-right: 2px; }
+
+        button {
+            position: relative; font-family: inherit; font-size: 13.5px; font-weight: 600;
+            color: #15110a; border: none; border-radius: 12px; padding: 11px 19px; margin: 4px 6px 4px 0;
+            cursor: pointer; overflow: hidden;
+            background: linear-gradient(135deg, var(--gold-soft), var(--gold) 60%, #a9841c);
+            box-shadow: 0 12px 26px -12px rgba(212, 175, 55, 0.7), inset 0 1px 0 rgba(255,255,255,0.45);
+            transition: transform .15s, filter .2s, opacity .2s;
+        }
+        button::after {
+            content: ''; position: absolute; inset: 0; background: rgba(255, 255, 255, 0.35);
+            transform: scale(0); border-radius: 50%; opacity: 0; pointer-events: none;
+        }
+        button:not(:disabled):active::after { animation: ripple .5s ease-out; }
+        @keyframes ripple { from { transform: scale(0); opacity: 1; } to { transform: scale(3); opacity: 0; } }
+        button:not(:disabled):hover { transform: translateY(-1px); filter: brightness(1.06); }
+        button:disabled { opacity: 0.4; cursor: not-allowed; }
+        button.secondary {
+            color: var(--text); background: rgba(255, 255, 255, 0.03);
+            border: 1px solid var(--line-strong); box-shadow: none;
+        }
+        :root[data-theme="light"] button.secondary { background: rgba(255, 255, 255, 0.7); }
+        button.secondary:not(:disabled):hover { background: rgba(212, 175, 55, 0.12); filter: none; }
+        button.danger {
+            color: #fff; background: linear-gradient(135deg, #3a1213, #6b1e20);
+            border: 1px solid rgba(248, 113, 113, 0.35); box-shadow: none;
+        }
+        button.danger:not(:disabled):hover { filter: brightness(1.2); }
+        .spinner {
+            display: none; width: 13px; height: 13px; margin-left: 8px; vertical-align: -2px;
+            border: 2px solid rgba(21, 17, 10, 0.25); border-top-color: #15110a; border-radius: 50%;
+        }
+        button.secondary .spinner, button.danger .spinner { border-color: var(--line); border-top-color: var(--gold); }
+        button.danger .spinner { border-color: rgba(255,255,255,0.25); border-top-color: #fff; }
+        button.loading .spinner { display: inline-block; animation: spin .7s linear infinite; }
+        button.loading .label { opacity: 0.6; }
+        @keyframes spin { to { transform: rotate(360deg); } }
+
+        /* ---------- Tables ---------- */
+        table { width: 100%; border-collapse: separate; border-spacing: 0; font-size: 14px; }
+        th, td { text-align: left; padding: 13px 14px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+        th {
+            color: var(--muted); font-weight: 600; font-size: 10.5px; text-transform: uppercase; letter-spacing: 1.4px;
+        }
+        tbody tr { transition: background .2s; }
+        tbody tr:hover { background: rgba(212, 175, 55, 0.04); }
+        .balance { font-family: var(--display); color: var(--gold); font-size: 16px; font-variant-numeric: tabular-nums; }
+        .pill {
+            display: inline-block; font-size: 10px; font-weight: 700; padding: 4px 11px; border-radius: 999px;
+            letter-spacing: 1.1px; text-transform: uppercase;
+        }
+        .status-SETTLED { background: rgba(74, 222, 128, 0.12); color: var(--success); border: 1px solid rgba(74, 222, 128, 0.3); }
+        .status-REJECTED, .status-INVALID { background: rgba(248, 113, 113, 0.12); color: var(--danger); border: 1px solid rgba(248, 113, 113, 0.3); }
+        .status-DUPLICATE_DROPPED { background: rgba(251, 191, 36, 0.12); color: var(--warning); border: 1px solid rgba(251, 191, 36, 0.3); }
+        .empty { color: var(--muted); font-size: 14px; text-align: center; padding: 28px 0; font-style: italic; }
+        .table-scroll { overflow-x: auto; }
+        tr.flash-up { animation: flashUp 1.2s ease-out; }
+        tr.flash-down { animation: flashDown 1.2s ease-out; }
+        tr.row-new { animation: rowIn .9s ease-out; }
+        @keyframes flashUp { from { background: rgba(74, 222, 128, 0.2); } to { background: transparent; } }
+        @keyframes flashDown { from { background: rgba(248, 113, 113, 0.2); } to { background: transparent; } }
+        @keyframes rowIn { from { background: rgba(212, 175, 55, 0.2); transform: translateX(-8px); opacity: 0; }
+                           to { background: transparent; transform: none; opacity: 1; } }
+
+        /* ---------- Log ---------- */
+        #log {
+            background: var(--logbg); color: #d8cfb0; padding: 18px; border-radius: 16px;
+            font-family: var(--mono); font-size: 12.5px; line-height: 1.7;
+            max-height: 240px; overflow-y: auto; white-space: pre-wrap; border: 1px solid var(--line);
+        }
+
+        /* ---------- Toasts ---------- */
+        #toasts { position: fixed; right: 24px; bottom: 24px; display: flex; flex-direction: column; gap: 10px; z-index: 50; }
+        .toast {
+            min-width: 260px; max-width: 370px; padding: 14px 18px; border-radius: 14px; font-size: 13px;
+            background: var(--card-solid); color: var(--text); border: 1px solid var(--line);
+            box-shadow: var(--shadow); transform: translateX(120%); opacity: 0;
+            transition: transform .35s ease, opacity .35s ease;
+        }
+        .toast.show { transform: translateX(0); opacity: 1; }
+        .toast.success { border-left: 3px solid var(--success); }
+        .toast.error { border-left: 3px solid var(--danger); }
+        .toast.info { border-left: 3px solid var(--gold); }
+
+        .footer-note {
+            margin-top: 26px; text-align: center; font-size: 11px; color: var(--muted);
+            letter-spacing: 1.6px; text-transform: uppercase;
+        }
+
+        /* ---------- Responsive ---------- */
+        @media (max-width: 980px) {
+            .layout { grid-template-columns: 1fr; }
+            .stats { grid-template-columns: repeat(2, 1fr); }
+        }
+        @media (max-width: 560px) {
+            body { padding: 24px 16px 60px; }
+            .stats { grid-template-columns: 1fr; }
+            .device-list { grid-template-columns: 1fr; }
+            .brand h1 { font-size: 24px; }
+        }
+    </style>
+</head>
+<body>
+<div class="container">
+
+    <!-- Top bar -->
+    <header class="topbar">
+        <div class="brand">
+            <div class="logo">📡</div>
+            <div>
+                <h1>UPI Offline Mesh</h1>
+                <p>Zero-internet payments, relayed phone to phone</p>
+            </div>
+        </div>
+        <div class="controls-top">
+        <button class="theme-btn" id="themeBtn" onclick="toggleTheme()" title="Toggle light / dark">☾</button>
+        <div class="status">
+            <span class="dot" id="statusDot"></span>
+            <span id="liveText">Connecting…</span>
+            <span class="mono" id="clock"></span>
+        </div>
+        </div>
+    </header>
+
+    <!-- Stats -->
+    <section class="stats">
+        <div class="stat"><div class="label">Mesh devices</div><div class="value" id="statDevices">0</div></div>
+        <div class="stat"><div class="label">Packets in mesh</div><div class="value" id="statPackets">0</div></div>
+        <div class="stat"><div class="label">Settled payments</div><div class="value" id="statSettled">0</div></div>
+        <div class="stat"><div class="label">Idempotency cache</div><div class="value" id="statCache">0</div></div>
+    </section>
+
+    <div class="layout">
+
+        <!-- Left column: live mesh -->
+        <div class="col">
+            <section class="card">
+                <div class="card-head">
+                    <h2>🗺 Live mesh</h2>
+                    <span class="hint">click a node or device to inspect its packets</span>
+                </div>
+                <div class="map-wrap">
+                    <svg id="mesh" viewBox="0 0 640 350" aria-label="Mesh network map">
+                        <g id="edges"></g>
+                        <g id="nodes"></g>
+                        <g id="fx"></g>
+                    </svg>
+                </div>
+                <div id="devices" class="device-list"></div>
+            </section>
+        </div>
+
+        <!-- Right column: controls + accounts -->
+        <div class="col">
+            <section class="card">
+                <div class="card-head">
+                    <h2>🎬 Demo flow</h2>
+                    <span class="hint">run the steps in order</span>
+                </div>
+
+                <div class="step">
+                    <div class="step-top">
+                        <div class="step-num">1</div>
+                        <div class="step-title">Compose payment <span class="small">(sender's phone)</span></div>
+                    </div>
+                    <select id="senderVpa">
+                        <option>alice@demo</option>
+                        <option>bob@demo</option>
+                        <option>carol@demo</option>
+                    </select>
+                    <span class="small">→</span>
+                    <select id="receiverVpa">
+                        <option>bob@demo</option>
+                        <option>carol@demo</option>
+                        <option>alice@demo</option>
+                        <option>dave@demo</option>
+                    </select>
+                    <div style="margin-top:6px">
+                        <span class="currency">₹</span>
+                        <input type="number" id="amount" value="500" min="1" style="width: 110px">
+                        <span class="small">PIN</span>
+                        <input type="text" id="pin" value="1234" style="width: 80px" maxlength="4">
+                    </div>
+                    <div class="preview" id="preview"></div>
+                    <div>
+                        <button id="btnInject" onclick="sendPacket()">
+                            <span class="label">📤 Inject into mesh</span><span class="spinner"></span>
+                        </button>
+                    </div>
+                </div>
+
+                <div class="step">
+                    <div class="step-top">
+                        <div class="step-num">2</div>
+                        <div class="step-title">Gossip <span class="small">packets hop device to device</span></div>
+                    </div>
+                    <button id="btnGossip" class="secondary" onclick="gossip()">
+                        <span class="label">🔄 Run gossip round</span><span class="spinner"></span>
+                    </button>
+                </div>
+
+                <div class="step">
+                    <div class="step-top">
+                        <div class="step-num">3</div>
+                        <div class="step-title">Bridge hits 4G <span class="small">exercises idempotency</span></div>
+                    </div>
+                    <button id="btnFlush" class="secondary" onclick="flushBridges()">
+                        <span class="label">📡 Bridges upload to backend</span><span class="spinner"></span>
+                    </button>
+                </div>
+
+                <div class="step">
+                    <div class="step-top">
+                        <div class="step-num" style="background: linear-gradient(135deg, #ef4444, #f97316);">↺</div>
+                        <div class="step-title">Reset <span class="small">clears mesh and cache</span></div>
+                    </div>
+                    <button id="btnReset" class="danger" onclick="resetMesh()">
+                        <span class="label">🗑 Reset mesh + cache</span><span class="spinner"></span>
+                    </button>
+                </div>
+            </section>
+
+            <section class="card">
+                <div class="card-head">
+                    <h2>🏦 Account balances</h2>
+                </div>
+                <div class="table-scroll">
+                    <table id="accounts-table">
+                        <thead><tr><th>VPA</th><th>Holder</th><th>Balance</th></tr></thead>
+                        <tbody></tbody>
+                    </table>
+                </div>
+                <p class="small" id="cacheInfo" style="margin-top:10px"></p>
+            </section>
+        </div>
+    </div>
+
+    <!-- Ledger -->
+    <section class="card full">
+        <div class="card-head">
+            <h2>📜 Transaction ledger</h2>
+            <span class="hint" id="txCount"></span>
+        </div>
+        <div class="table-scroll">
+            <table id="tx-table">
+                <thead><tr>
+                    <th>ID</th><th>From</th><th>To</th><th>Amount</th>
+                    <th>Status</th><th>Bridge</th><th>Hops</th><th>Settled</th>
+                </tr></thead>
+                <tbody></tbody>
+            </table>
+        </div>
+    </section>
+
+    <!-- Activity log -->
+    <section class="card full">
+        <div class="card-head"><h2>🪵 Activity log</h2></div>
+        <div id="log"></div>
+    </section>
+
+    <p class="footer-note">UPI Offline Mesh demo · Premium UI v4 · Hybrid RSA + AES-GCM · Idempotent settlement</p>
+</div>
+
+<div id="toasts"></div>
+
+<script>
+// ---------- Helpers ----------
+const $ = id => document.getElementById(id);
+const SVG_NS = 'http://www.w3.org/2000/svg';
+const esc = s => String(s ?? '').replace(/[&<>"']/g,
+    c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+function svgEl(tag, attrs = {}, text) {
+    const el = document.createElementNS(SVG_NS, tag);
+    for (const [k, v] of Object.entries(attrs)) el.setAttribute(k, v);
+    if (text !== undefined) el.textContent = text;
+    return el;
+}
+
+function toast(msg, type = 'info') {
+    const el = document.createElement('div');
+    el.className = `toast ${type}`;
+    el.textContent = msg;
+    $('toasts').appendChild(el);
+    requestAnimationFrame(() => el.classList.add('show'));
+    setTimeout(() => { el.classList.remove('show'); setTimeout(() => el.remove(), 300); }, 3200);
+}
+
+function log(msg) {
+    const el = $('log');
+    el.textContent = '[' + new Date().toLocaleTimeString() + '] ' + msg + '\n' + el.textContent;
+}
+
+function animateNumber(el, to) {
+    const from = parseFloat(el.dataset.v || '0');
+    el.dataset.v = to;
+    const start = performance.now(), dur = 600;
+    const step = t => {
+        const p = Math.min(1, (t - start) / dur);
+        el.textContent = Math.round(from + (to - from) * (1 - Math.pow(1 - p, 3)));
+        if (p < 1) requestAnimationFrame(step);
+    };
+    requestAnimationFrame(step);
+}
+
+async function busy(btn, fn) {
+    if (btn) { btn.disabled = true; btn.classList.add('loading'); }
+    try { return await fn(); }
+    catch (e) { toast('Request failed: ' + e.message, 'error'); log('❌ ' + e.message); }
+    finally { if (btn) { btn.disabled = false; btn.classList.remove('loading'); } }
+}
+
+// ---------- State ----------
+let lastState = null;
+let positions = {};          // deviceId -> {x, y}
+let expanded = new Set();
+let prevBalances = {};
+let knownTx = new Set();
+let firstLoad = true;
+const BACKEND = { x: 600, y: 170 };
+const MAP_CENTER = { x: 230, y: 170 };
+const MAP_RADIUS = 125;
+
+// ---------- Map ----------
+function layoutDevices(devices) {
+    // Put the 4G bridge first so it sits closest to the backend
+    const sorted = [...devices].sort((a, b) => (b.hasInternet ? 1 : 0) - (a.hasInternet ? 1 : 0));
+    const n = sorted.length;
+    positions = {};
+    sorted.forEach((d, i) => {
+        const ang = (i * 2 * Math.PI) / n;
+        positions[d.deviceId] = {
+            x: MAP_CENTER.x + MAP_RADIUS * Math.cos(ang),
+            y: MAP_CENTER.y + MAP_RADIUS * Math.sin(ang)
+        };
+    });
+    return sorted;
+}
+
+function renderMap(devices) {
+    const sorted = layoutDevices(devices);
+    const edges = $('edges'), nodes = $('nodes');
+    edges.replaceChildren();
+    nodes.replaceChildren();
+
+    // Mesh links between every pair of devices
+    for (let i = 0; i < sorted.length; i++) {
+        for (let j = i + 1; j < sorted.length; j++) {
+            const a = positions[sorted[i].deviceId], b = positions[sorted[j].deviceId];
+            edges.appendChild(svgEl('line', { x1: a.x, y1: a.y, x2: b.x, y2: b.y, class: 'edge' }));
+        }
+    }
+
+    // Uplink from the bridge to the backend
+    const bridge = sorted.find(d => d.hasInternet);
+    if (bridge) {
+        const p = positions[bridge.deviceId];
+        edges.appendChild(svgEl('line', { x1: p.x, y1: p.y, x2: BACKEND.x - 52, y2: BACKEND.y, class: 'uplink' }));
+    }
+
+    // Backend node
+    nodes.appendChild(svgEl('rect', { x: BACKEND.x - 52, y: BACKEND.y - 25, width: 104, height: 50, rx: 14, class: 'backend' }));
+    nodes.appendChild(svgEl('text', { x: BACKEND.x, y: BACKEND.y + 5, class: 'backend-label' }, '☁ Backend'));
+
+    // Device nodes
+    sorted.forEach(d => {
+        const p = positions[d.deviceId];
+        const g = svgEl('g', { class: 'node', transform: `translate(${p.x},${p.y})` });
+        const circleClass = ['n-circle', d.hasInternet ? 'n-bridge' : '', d.packetCount > 0 ? 'n-has' : ''].join(' ');
+        g.appendChild(svgEl('circle', { r: 26, class: circleClass }));
+        g.appendChild(svgEl('text', { x: 0, y: 6, 'text-anchor': 'middle', class: 'n-icon' },
+            d.hasInternet ? '🌐' : '📱'));
+        g.appendChild(svgEl('text', { x: 0, y: 46, class: 'node-label' }, d.deviceId));
+        if (d.packetCount > 0) {
+            g.appendChild(svgEl('circle', { cx: 20, cy: -20, r: 11, class: 'count' }));
+            g.appendChild(svgEl('text', { x: 20, y: -16, class: 'count-text' }, d.packetCount));
+        }
+        g.addEventListener('click', () => selectDevice(d.deviceId));
+        nodes.appendChild(g);
+    });
+}
+
+// ---------- Device list ----------
+function renderDevices(devices) {
+    $('devices').innerHTML = devices.map(d => `
+        <div class="device ${d.hasInternet ? 'bridge' : ''}" data-id="${esc(d.deviceId)}">
+            <div class="device-head">
+                <span class="device-name">${esc(d.deviceId)}</span>
+                <span class="badge ${d.hasInternet ? 'badge-online' : 'badge-offline'}">
+                    ${d.hasInternet ? '🌐 4G' : '🚫 OFFLINE'}
+                </span>
+            </div>
+            <div class="device-meta">holding ${d.packetCount} packet(s)</div>
+            <div class="packets ${expanded.has(d.deviceId) ? 'open' : ''}">
+                ${d.packetIds.length
+                    ? d.packetIds.map(id => `<span class="packet-id">${esc(id)}</span>`).join('')
+                    : '<span class="small">no packets</span>'}
+            </div>
+        </div>
+    `).join('') || '<div class="empty">No devices</div>';
+}
+
+function selectDevice(id) {
+    if (expanded.has(id)) expanded.delete(id); else expanded.add(id);
+    if (lastState) renderDevices(lastState.devices);
+}
+
+// ---------- Animations ----------
+function posOf(id) { return id === 'backend' ? BACKEND : positions[id]; }
+
+function spawnDot(fromId, toId, color, delay = 0, dur = 900) {
+    setTimeout(() => {
+        const from = posOf(fromId), to = posOf(toId);
+        if (!from || !to) return;
+        const dot = svgEl('circle', { r: 5, fill: color, class: 'pkt' });
+        $('fx').appendChild(dot);
+        const start = performance.now();
+        const step = t => {
+            const p = Math.min(1, (t - start) / dur);
+            const e = p < 0.5 ? 2 * p * p : 1 - Math.pow(-2 * p + 2, 2) / 2;
+            dot.setAttribute('cx', from.x + (to.x - from.x) * e);
+            dot.setAttribute('cy', from.y + (to.y - from.y) * e);
+            if (p < 1) requestAnimationFrame(step); else dot.remove();
+        };
+        requestAnimationFrame(step);
+    }, delay);
+}
+
+function pulseNode(id) {
+    const p = positions[id];
+    if (!p) return;
+    const ring = svgEl('circle', { cx: p.x, cy: p.y, r: 26, class: 'ring' });
+    ring.appendChild(svgEl('animate', { attributeName: 'r', from: 26, to: 64, dur: '0.9s', fill: 'freeze' }));
+    ring.appendChild(svgEl('animate', { attributeName: 'opacity', from: 1, to: 0, dur: '0.9s', fill: 'freeze' }));
+    $('fx').appendChild(ring);
+    setTimeout(() => ring.remove(), 950);
+}
+
+function animateGossip(transfers) {
+    if (!transfers) return;
+    const ids = Object.keys(positions);
+    if (ids.length < 2) return;
+    const holders = lastState ? lastState.devices.filter(d => d.packetCount > 0).map(d => d.deviceId) : [];
+    const sources = holders.length ? holders : ids;
+    const count = Math.min(transfers, 10);
+    for (let k = 0; k < count; k++) {
+        const from = sources[k % sources.length];
+        let to;
+        do { to = ids[Math.floor(Math.random() * ids.length)]; } while (to === from);
+        spawnDot(from, to, '#a78bfa', k * 120);
+    }
+}
+
+function animateFlush(results) {
+    results.forEach((r, i) => {
+        const color = /SETTLED/i.test(r.outcome) ? '#34d399' : /DUP/i.test(r.outcome) ? '#fbbf24' : '#f87171';
+        spawnDot(r.bridgeNode, 'backend', color, i * 200, 1000);
+    });
+}
+
+// ---------- Live refresh ----------
+function setStatus(ok, text) {
+    $('statusDot').classList.toggle('err', !ok);
+    $('liveText').textContent = text;
+}
+
+async function refresh() {
+    try {
+        const m = await fetch('/api/mesh/state').then(r => r.json());
+        lastState = m;
+        renderMap(m.devices);
+        renderDevices(m.devices);
+
+        const totalPackets = m.devices.reduce((sum, d) => sum + d.packetCount, 0);
+        animateNumber($('statDevices'), m.devices.length);
+        animateNumber($('statPackets'), totalPackets);
+        animateNumber($('statCache'), m.idempotencyCacheSize);
+        $('cacheInfo').textContent = `Idempotency cache size: ${m.idempotencyCacheSize}`;
+
+        // Accounts (flash when a balance changes)
+        const accs = await fetch('/api/accounts').then(r => r.json());
+        $('accounts-table').querySelector('tbody').innerHTML = accs.map(a => {
+            const bal = parseFloat(a.balance);
+            const prev = prevBalances[a.vpa];
+            let cls = '';
+            if (prev !== undefined && prev !== bal) cls = bal > prev ? 'flash-up' : 'flash-down';
+            prevBalances[a.vpa] = bal;
+            return `<tr class="${cls}"><td class="mono">${esc(a.vpa)}</td><td>${esc(a.holderName)}</td>
+                <td class="balance">₹${bal.toFixed(2)}</td></tr>`;
+        }).join('') || '<tr><td colspan="3" class="empty">No accounts</td></tr>';
+
+        // Transactions (highlight new rows)
+        const txs = await fetch('/api/transactions').then(r => r.json());
+        const settled = txs.filter(t => t.status === 'SETTLED').length;
+        animateNumber($('statSettled'), settled);
+        $('txCount').textContent = `${txs.length} transaction(s)`;
+        $('tx-table').querySelector('tbody').innerHTML = txs.map(t => {
+            const isNew = !firstLoad && !knownTx.has(t.id);
+            knownTx.add(t.id);
+            return `
+            <tr class="${isNew ? 'row-new' : ''}">
+                <td class="mono">${esc(t.id)}</td><td>${esc(t.senderVpa)}</td><td>${esc(t.receiverVpa)}</td>
+                <td class="balance">₹${parseFloat(t.amount).toFixed(2)}</td>
+                <td><span class="pill status-${esc(t.status)}">${esc(t.status)}</span></td>
+                <td>${esc(t.bridgeNodeId)}</td><td>${esc(t.hopCount)}</td>
+                <td class="small">${t.settledAt ? new Date(t.settledAt).toLocaleTimeString() : '—'}</td>
+            </tr>`;
+        }).join('') || '<tr><td colspan="8" class="empty">No transactions yet</td></tr>';
+
+        setStatus(true, 'Live');
+        firstLoad = false;
+    } catch (e) {
+        setStatus(false, 'Disconnected');
+    }
+}
+
+// ---------- Actions ----------
+function updatePreview() {
+    const s = $('senderVpa').value, r = $('receiverVpa').value, amt = $('amount').value;
+    const preview = $('preview');
+    const same = s === r;
+    preview.classList.toggle('bad', same);
+    preview.textContent = same
+        ? '⚠ Sender and receiver must be different'
+        : `${s}  →  ${r}   ·   ₹${amt || 0}`;
+    $('btnInject').disabled = same;
+}
+
+async function sendPacket() {
+    const sender = $('senderVpa').value, receiver = $('receiverVpa').value;
+    if (sender === receiver) return toast('Sender and receiver must be different', 'error');
+
+    await busy($('btnInject'), async () => {
+        const body = {
+            senderVpa: sender,
+            receiverVpa: receiver,
+            amount: parseFloat($('amount').value),
+            pin: $('pin').value,
+            ttl: 5,
+            startDevice: 'phone-alice'
+        };
+        const r = await fetch('/api/demo/send', {
+            method: 'POST', headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(body)
+        }).then(r => r.json());
+        if (!r.packetId) throw new Error(r.message || r.error || 'unexpected response');
+
+        log(`📤 Packet ${r.packetId.substring(0, 8)} encrypted & injected at ${r.injectedAt} (TTL ${r.ttl})`);
+        log(`   ciphertext (truncated): ${r.ciphertextPreview}`);
+        toast(`Packet ${r.packetId.substring(0, 8)} injected`, 'success');
+        pulseNode('phone-alice');
+        await refresh();
+    });
+}
+
+async function gossip() {
+    await busy($('btnGossip'), async () => {
+        const r = await fetch('/api/mesh/gossip', { method: 'POST' }).then(r => r.json());
+        log(`🔄 Gossip: ${r.transfers} transfer(s) — ${JSON.stringify(r.deviceCounts)}`);
+        toast(`Gossip: ${r.transfers} transfer(s)`, 'info');
+        animateGossip(r.transfers);
+        await refresh();
+    });
+}
+
+async function flushBridges() {
+    await busy($('btnFlush'), async () => {
+        const r = await fetch('/api/mesh/flush', { method: 'POST' }).then(r => r.json());
+        const results = r.results || [];
+        log(`📡 ${r.uploadsAttempted} bridge upload(s):`);
+        results.forEach(res => {
+            log(`   ${res.bridgeNode} packet ${res.packetId} → ${res.outcome}` +
+                (res.reason ? ` (${res.reason})` : ''));
+        });
+        const settled = results.filter(x => /SETTLED/i.test(x.outcome)).length;
+        const dropped = results.length - settled;
+        toast(`Upload: ${settled} settled, ${dropped} dropped as duplicate or rejected`,
+              settled ? 'success' : 'error');
+        animateFlush(results);
+        await refresh();
+    });
+}
+
+async function resetMesh() {
+    if (!confirm('Reset the mesh and idempotency cache?')) return;
+    await busy($('btnReset'), async () => {
+        await fetch('/api/mesh/reset', { method: 'POST' });
+        log('🗑 mesh + idempotency cache cleared');
+        toast('Mesh and cache cleared', 'info');
+        knownTx.clear();
+        await refresh();
+    });
+}
+
+// ---------- Init ----------
+$('senderVpa').addEventListener('change', updatePreview);
+$('receiverVpa').addEventListener('change', updatePreview);
+$('amount').addEventListener('input', updatePreview);
+$('pin').addEventListener('keydown', e => { if (e.key === 'Enter') sendPacket(); });
+$('devices').addEventListener('click', e => {
+    const el = e.target.closest('.device');
+    if (el) selectDevice(el.dataset.id);
+});
+
+function toggleTheme() {
+    const root = document.documentElement;
+    const light = root.getAttribute('data-theme') !== 'light';
+    root.setAttribute('data-theme', light ? 'light' : 'dark');
+    $('themeBtn').textContent = light ? '☀' : '☾';
+}
+
+function tickClock() { $('clock').textContent = new Date().toLocaleTimeString(); }
+tickClock();
+setInterval(tickClock, 1000);
+
+updatePreview();
+refresh();
+setInterval(refresh, 3000);
+</script>
+</body>
+</html>
